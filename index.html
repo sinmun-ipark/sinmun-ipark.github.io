@@ -164,6 +164,13 @@ main .wrap{padding-block:18px;display:flex;flex-direction:column;gap:18px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.ghost{background:transparent}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
+.login-ov{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--band);background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);background-size:28px 28px}
+.login-box{width:100%;max-width:360px;background:var(--surface);color:var(--ink);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:28px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.login-box .badge{align-self:flex-start}
+.login-box h2{margin:2px 0 0;font-size:21px}
+.login-box p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.login-box .btn{width:100%;min-height:46px;font-size:15px}
+.login-msg{color:var(--danger);font-size:13px;min-height:1.2em;margin:0}
 .btn.sm{padding:6px 11px;font-size:13px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 
@@ -959,6 +966,16 @@ textarea.out{width:100%;min-height:220px;box-sizing:border-box;border:1px solid 
         <div><button type="button" class="btn" id="closeDay">진행중 → 완료 일괄 마감</button></div>
       </fieldset>
       <fieldset>
+        <legend>접속 로그인 (아이디·비밀번호)</legend>
+        <p class="hint" style="margin:0">정해 두면 사이트를 열 때 아이디·비밀번호를 물어봅니다. 한 번 로그인하면 그 기기에서 30일 동안 유지됩니다. 비밀번호를 바꾸면 모든 기기가 다시 로그인해야 합니다.</p>
+        <p class="hint" id="lgState" style="margin:0;font-weight:700"></p>
+        <div class="grid2">
+          <div class="f"><label for="lgId">아이디</label><input id="lgId" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div class="f"><label for="lgPw">비밀번호 <span class="hint">4자 이상</span></label><input type="password" id="lgPw" autocomplete="new-password"></div>
+        </div>
+        <div class="formbar"><button type="button" class="btn" id="lgSave">로그인 설정 저장</button><button type="button" class="btn danger" id="lgOff" hidden>로그인 끄기</button><button type="button" class="btn ghost" id="lgOut" hidden>이 기기 로그아웃</button><span class="hint" id="lgMsg" role="status"></span></div>
+      </fieldset>
+      <fieldset>
         <legend>관리 비밀번호</legend>
         <p class="hint" style="margin:0">관리 탭에 들어갈 때 묻는 비밀번호입니다. 바꾸면 다른 기기도 다음부터 새 비밀번호로 들어와야 합니다. 비밀번호를 잊으면 구글시트의 Apps Script에서 다시 정할 수 있습니다.</p>
         <div class="grid2">
@@ -1006,9 +1023,30 @@ const ICON_MAP='<svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-
 let db=null,user=null,assets=null,canWrite=true,canAdmin=false;
 const API=String(window.SOS_API||"").trim();
 let adminPw="";try{adminPw=sessionStorage.getItem("sos-admin-pw")||""}catch(_){}
+const LOGIN_KEY="ipark-login";
+function getTk(){try{const o=JSON.parse(localStorage.getItem(LOGIN_KEY)||"null");if(o&&o.tk&&o.exp>Date.now())return o.tk}catch(_){}return ""}
+function setTk(tk,days){try{localStorage.setItem(LOGIN_KEY,JSON.stringify({tk,exp:Date.now()+(days||30)*864e5}))}catch(_){}}
+function clearTk(){try{localStorage.removeItem(LOGIN_KEY)}catch(_){}}
+function showLogin(){
+  if(document.getElementById("loginOv"))return;
+  const ov=document.createElement("div");ov.className="login-ov";ov.id="loginOv";
+  ov.innerHTML=`<form class="login-box" novalidate><span class="badge">IPARK SAFETY</span><h2>김해신문센트럴아이파크</h2><p>현장 관계자만 볼 수 있습니다. 안내받은 아이디와 비밀번호를 입력하세요.</p>
+  <div class="f"><label for="lgInId">아이디</label><input id="lgInId" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
+  <div class="f"><label for="lgInPw">비밀번호</label><input type="password" id="lgInPw" autocomplete="current-password" required></div>
+  <p class="login-msg" id="lgInMsg" role="alert"></p><button type="submit" class="btn primary">로그인</button><p>한 번 로그인하면 이 기기에서 30일 동안 유지됩니다.</p></form>`;
+  document.body.appendChild(ov);
+  const f=ov.querySelector("form"),m=ov.querySelector("#lgInMsg"),b=f.querySelector("button");
+  setTimeout(()=>{try{ov.querySelector("#lgInId").focus()}catch(_){}},50);
+  f.addEventListener("submit",async e=>{e.preventDefault();const id=ov.querySelector("#lgInId").value.trim(),pw=ov.querySelector("#lgInPw").value;
+    if(!id||!pw){m.textContent="아이디와 비밀번호를 입력하세요.";return}
+    b.disabled=true;m.textContent="";
+    try{const j=await api("login",{id,pw});if(j.token)setTk(j.token,j.days);location.reload()}
+    catch(err){b.disabled=false;m.textContent=err.code==="badlogin"?"아이디 또는 비밀번호가 맞지 않습니다.":"로그인하지 못했습니다. 잠시 후 다시 시도하세요.";ov.querySelector("#lgInPw").select()}});
+}
 async function api(action,data){
-  const r=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({action},data||{}))});
+  const r=await fetch(API,{method:"POST",body:JSON.stringify(Object.assign({action,tk:getTk()},data||{}))});
   let j;try{j=await r.json()}catch(_){const e=new Error("응답을 읽지 못했습니다");e.code="network";throw e}
+  if(!j.ok&&j.code==="login"){clearTk();showLogin()}
   if(!j.ok){const e=new Error(j.error||"요청 실패");e.code=j.code||"";throw e}
   return j;
 }
@@ -1101,11 +1139,21 @@ function show(v){
   if(v==="meet"&&typeof meetEnter==="function")meetEnter();
   document.body.classList.toggle("tvmode",v==="tv");if(typeof tvStart==="function"){if(v==="tv")tvStart();else tvStop()}
   if(v==="nc"&&typeof ncLoad==="function")ncLoad();
+  if(v==="admin")lgRefresh();
   document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"page":"false"));
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.v)));
 $("#adminLock").addEventListener("click",()=>{adminUnlocked=false;canAdmin=false;adminPw="";try{sessionStorage.removeItem("sos-admin");sessionStorage.removeItem("sos-admin-pw")}catch(_){}applyPerms();show("home");toast("관리 화면을 잠갔습니다")});
+async function lgRefresh(){try{const j=await api("loginInfo");$("#lgState").textContent=j.on?"현재 로그인 사용 중 · 아이디: "+j.id:"현재 로그인 없음 (주소만 알면 누구나 접속)";if(j.on&&!$("#lgId").value)$("#lgId").value=j.id;$("#lgOff").hidden=!j.on;$("#lgOut").hidden=!j.on}catch(_){}}
+$("#lgSave").addEventListener("click",async()=>{const id=$("#lgId").value.trim(),pw=$("#lgPw").value,m=$("#lgMsg");
+  if(!id){m.textContent="아이디를 입력하세요.";return}if(pw.length<4){m.textContent="비밀번호는 4자 이상으로 정해 주세요.";return}
+  try{const j=await api("setLogin",{adminPw,id,pw});if(j.token)setTk(j.token,30);$("#lgPw").value="";m.textContent="";toast("접속 로그인을 저장했습니다");lgRefresh()}
+  catch(err){m.textContent=err.code==="auth"?"관리 비밀번호가 맞지 않습니다. 잠근 뒤 다시 들어와 주세요.":"저장하지 못했습니다: "+(err.message||"잠시 후 다시 시도하세요")}});
+$("#lgOff").addEventListener("click",async()=>{if(!confirm("로그인을 끄면 주소만 알면 누구나 접속할 수 있습니다. 끌까요?"))return;const m=$("#lgMsg");
+  try{await api("setLogin",{adminPw,id:""});m.textContent="";toast("접속 로그인을 껐습니다");lgRefresh()}
+  catch(err){m.textContent=err.code==="auth"?"관리 비밀번호가 맞지 않습니다. 잠근 뒤 다시 들어와 주세요.":"끄지 못했습니다. 잠시 후 다시 시도하세요."}});
+$("#lgOut").addEventListener("click",()=>{clearTk();location.reload()});
 $("#pwChange").addEventListener("click",async()=>{
   const a=$("#pwNew1").value,b=$("#pwNew2").value,m=$("#pwMsg");
   if(a.length<4){m.textContent="4자 이상으로 정해 주세요.";return}
