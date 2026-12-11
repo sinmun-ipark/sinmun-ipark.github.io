@@ -82,6 +82,15 @@ button{cursor:pointer}
 .band .wrap{padding-block:18px 20px;display:flex;flex-direction:column;gap:14px}
 .brandrow{display:flex;align-items:center;gap:12px}
 .badge{font-family:var(--f-mono);font-weight:700;font-size:12px;letter-spacing:.12em;background:var(--hazard);color:var(--hazard-ink);padding:4px 8px;border-radius:6px}
+/* 회사 CI 로고: 어두운 헤더엔 흰색, 밝은 화면엔 컬러 */
+.ci{display:inline-flex;align-items:center;flex:none}
+.ci img{display:block;height:20px;width:auto}
+.ci .ci-color{display:none}
+:root[data-skin="bright"] .band .ci .ci-white{display:none}
+:root[data-skin="bright"] .band .ci .ci-color{display:block}
+.tv-top .ci img{height:28px}
+.login-box .ci{margin-bottom:14px}
+.login-box .ci img{height:22px}
 .brandrow .sub{font-size:12px;color:var(--band-muted);letter-spacing:.02em}
 .sitename{font-family:var(--f-display);font-size:30px;line-height:1.1;margin:0;font-weight:400;letter-spacing:-.01em;text-wrap:balance}
 .conn{font-size:12px;color:var(--band-muted);display:flex;align-items:center;gap:6px}
@@ -650,7 +659,7 @@ textarea.out{width:100%;min-height:220px;box-sizing:border-box;border:1px solid 
 
 <header class="band">
   <div class="wrap">
-    <div class="brandrow"><span class="badge">IPARK SAFETY</span><span class="sub">일일 고위험 작업 안전관리</span>
+    <div class="brandrow"><span class="ci"><img class="ci-white" src="images/ipark-logo-white.png" alt="IPARK 현대산업개발"><img class="ci-color" src="images/ipark-logo-color.png" alt="IPARK 현대산업개발"></span><span class="badge">IPARK SAFETY</span><span class="sub">일일 고위험 작업 안전관리</span>
       <div class="skin" role="group" aria-label="화면 스타일"><button type="button" data-skin="navy" aria-pressed="true">기본</button><button type="button" data-skin="bright" aria-pressed="false">밝은</button><button type="button" data-skin="board" aria-pressed="false">상황판</button></div></div>
     <h1 class="sitename">김해신문센트럴아이파크</h1>
     <div class="datebar">
@@ -901,6 +910,7 @@ textarea.out{width:100%;min-height:220px;box-sizing:border-box;border:1px solid 
   <!-- TV 송출 -->
   <section class="wrap" id="v-tv" hidden>
     <div class="tv-top">
+      <span class="ci"><img class="ci-white" src="images/ipark-logo-white.png" alt="IPARK 현대산업개발"></span>
       <span class="badge">IPARK SAFETY</span>
       <div class="tv-brand"><b>김해신문센트럴아이파크</b><span>일일 안전보건 현장관리</span></div>
       <div class="tv-clock"><b id="tvTime">--:--</b><span id="tvDate"></span></div>
@@ -1030,7 +1040,7 @@ function clearTk(){try{localStorage.removeItem(LOGIN_KEY)}catch(_){}}
 function showLogin(){
   if(document.getElementById("loginOv"))return;
   const ov=document.createElement("div");ov.className="login-ov";ov.id="loginOv";
-  ov.innerHTML=`<form class="login-box" novalidate><span class="badge">IPARK SAFETY</span><h2>김해신문센트럴아이파크</h2><p>현장 관계자만 볼 수 있습니다. 안내받은 아이디와 비밀번호를 입력하세요.</p>
+  ov.innerHTML=`<form class="login-box" novalidate><span class="ci"><img class="ci-white" src="images/ipark-logo-white.png" alt="IPARK 현대산업개발"></span><br><span class="badge">IPARK SAFETY</span><h2>김해신문센트럴아이파크</h2><p>현장 관계자만 볼 수 있습니다. 안내받은 아이디와 비밀번호를 입력하세요.</p>
   <div class="f"><label for="lgInId">아이디</label><input id="lgInId" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
   <div class="f"><label for="lgInPw">비밀번호</label><input type="password" id="lgInPw" autocomplete="current-password" required></div>
   <p class="login-msg" id="lgInMsg" role="alert"></p><button type="submit" class="btn primary">로그인</button><p>한 번 로그인하면 이 기기에서 30일 동안 유지됩니다.</p></form>`;
